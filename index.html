@@ -46,7 +46,7 @@ input,textarea{font-family:inherit;font-size:16px}
 .send .inp{flex:1}
 .send button{background:var(--r);color:#fff;border-radius:14px;padding:0 18px;font-weight:700}
 .tabs{display:flex;background:var(--c);border-top:4px solid var(--s)}
-.tabs button{flex:1;padding:10px 4px 8px;background:transparent;color:var(--soft);font-weight:700;font-size:13px}
+.tabs button{flex:1;padding:10px 1px 8px;background:transparent;color:var(--soft);font-weight:700;font-size:11px}
 .tabs button.on{color:var(--r)}
 .tabs button span{display:block;font-size:22px}
 #toast{position:absolute;top:10px;left:10px;right:10px;background:var(--r);color:#fff;padding:12px 14px;border-radius:14px;font-weight:700;transform:translateY(-160%);transition:transform .35s;z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
@@ -84,6 +84,21 @@ h3{margin:16px 0 6px}
 .bheart{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;color:#E63946}
 .paper{position:relative;width:min(86vw,320px);margin:-60px auto 0;background:#fffdf2;color:#2b2b2b;border-radius:6px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4);background-image:repeating-linear-gradient(transparent,transparent 29px,#d9d2b8 30px);line-height:30px;font-size:18px;animation:rise .7s 1s both;white-space:pre-wrap;word-break:break-word}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+.xo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:10px auto}
+.xo button{aspect-ratio:1;font-size:44px;font-weight:900;background:var(--c);border-radius:16px;border-bottom:4px solid var(--s);color:var(--r)}
+.xo button.o{color:var(--s)}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--c);border-radius:16px;padding:14px;margin-bottom:10px;border-right:6px solid var(--r);box-shadow:0 3px 0 rgba(255,210,63,.7)}
+.pr.next{background:var(--s);color:#06303f;font-weight:700}
+.pr small{display:block;font-weight:400}
+.pr button{background:var(--y);color:#2b2b2b;border-radius:12px;padding:7px 12px;font-weight:700;font-size:13px}
+.az{background:var(--c);border-radius:16px;padding:14px;margin-bottom:10px;border-right:6px solid var(--r);box-shadow:0 3px 0 rgba(255,210,63,.7)}
+.az.done{background:var(--y)}
+.az p{font-size:18px;line-height:2;margin:8px 0;white-space:pre-line}
+.az .cnt{float:left;background:var(--s);color:#06303f;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
+.az button{background:var(--r);color:#fff;border-radius:12px;padding:8px 16px;font-weight:700}
+.kz{font-size:84px;text-align:center}
+.pl{white-space:pre-line}
+textarea.inp{resize:vertical}
 #setup{position:absolute;inset:0;z-index:7;background:var(--bg)}
 </style>
 </head>
@@ -131,12 +146,51 @@ h3{margin:16px 0 6px}
       <h3>لقبه عندي ✏️</h3>
       <div class="fl"><input id="nk" class="inp" maxlength="14" placeholder="اللقب (3 حروف أو أكثر)"><button class="btn sky" id="nks">حفظ اللقب</button></div>
       <div class="chips" id="mas"></div>
+      <h3>صالحني 🕊️</h3>
+      <div class="chips" id="sul"></div>
+      <h3>ركن الكوالا</h3>
+      <div class="it"><div class="kz" id="kzm"></div><div class="note" id="kzs"></div></div>
+      <div class="chips gap"><button id="wk">☀️ صبّح</button><button id="ni">🌙 تصبح على خير</button></div>
+      <h3>ألبوم ذكرياتنا 📸</h3>
+      <div class="fl"><input id="mt" class="inp" placeholder="اسم المناسبة"><input id="md" type="date" class="inp"><button class="btn sky" id="ma">إضافة للألبوم</button></div>
+      <div id="ml"></div>
+      <h3>رسالة للمستقبل 💌</h3>
+      <div class="fl"><input id="fd" type="date" class="inp"><input id="ft" type="time" class="inp"><textarea id="fx2" class="inp" rows="3" placeholder="اكتب رسالتك..."></textarea><button class="btn" id="fs">جدولة الرسالة</button></div>
+      <div id="fl2"></div>
       <button class="btn gap" id="out" style="background:#999">تسجيل الخروج</button>
+    </div>
+
+    <div id="vPr" class="v sc hide">
+      <div id="prl"></div>
+      <button class="btn sky gap" id="ntf">🔔 فعّل التنبيهات</button>
+      <div class="note">المواعيد محسوبة تلقائياً لطرابلس (طريقة رابطة العالم الإسلامي)، وقد تختلف دقائق عن جدول بلدك. التنبيه يظهر لما يكون التطبيق مفتوح.</div>
+    </div>
+
+    <div id="vAz" class="v sc hide">
+      <div class="score"><div><span>نقاطي</span><b id="mp">0</b></div><div><span id="op">نقاطه</span><b id="opn">0</b></div></div>
+      <div id="azl"></div>
+      <button class="btn sky gap" id="azr">📿 ذكّره بالأذكار</button>
+      <div class="note">راجع النصوص من «حصن المسلم» للتأكد. تتصفّر النقاط كل يوم.</div>
+    </div>
+
+    <div id="vGm" class="v sc hide">
+      <h3 id="xh">إكس أو</h3>
+      <div id="xst" class="note"></div>
+      <div class="xo" id="xo"></div>
+      <button class="btn sky" id="xr">لعبة جديدة</button>
+      <h3>سؤال اليوم 💬</h3>
+      <div class="it"><b id="qq"></b></div>
+      <textarea id="qa" class="inp gap" rows="2" placeholder="جوابك..."></textarea>
+      <button class="btn gap" id="qb">ارسل جوابي</button>
+      <div class="note pl" id="qr"></div>
     </div>
 
     <div class="tabs" id="tabs">
       <button data-v="Chat" class="on"><span>💬</span>المحادثة</button>
       <button data-v="Love"><span>💌</span>صندوق الحب</button>
+      <button data-v="Pr"><span>🕌</span>الصلاة</button>
+      <button data-v="Az"><span>📿</span>الأذكار</button>
+      <button data-v="Gm"><span>🎮</span>ألعاب</button>
       <button data-v="Us"><span>💞</span>نحن</button>
     </div>
   </div>
@@ -208,7 +262,8 @@ function start(){
     if(!first1)snap.docChanges().forEach(c=>{
       if(c.type!='added'||c.doc.metadata.hasPendingWrites)return;
       const m=c.doc.data();if(m.from==me)return;
-      if(m.type=='hug'&&recent(m.ts)){fx('🤗💛');if(navigator.vibrate)navigator.vibrate([200,100,200])}
+      if(m.fx&&recent(m.ts)){fx(m.fx);toast('💬 '+(prof.nick||'')+': '+(m.text||''))}
+      else if(m.type=='hug'&&recent(m.ts)){fx('🤗💛');if(navigator.vibrate)navigator.vibrate([200,100,200])}
       else if(view!='Chat')toast('💬 '+(prof.nick||'')+': '+(m.type=='text'?m.text:(m.text||'').replace('|',' ')));
     });
     first1=false;
@@ -221,12 +276,12 @@ function start(){
   unsubs.push(onSnapshot(query(collection(db,'nudges'),where('to','==',me)),snap=>{
     snap.docChanges().forEach(c=>{if(c.type=='added'){toast('🔔 '+c.doc.data().text);deleteDoc(c.doc.ref).catch(()=>{})}});
   },onErr));
-  buildQuick();buildUs();go('Chat');
+  buildQuick();buildUs();startExtra();go('Chat');
 }
 
 function go(v){
   view=v;
-  ['Chat','Love','Us'].forEach(x=>{const e=$('v'+x);e.classList.add('hide');e.style.display=''});
+  ['Chat','Love','Pr','Az','Gm','Us'].forEach(x=>{const e=$('v'+x);e.classList.add('hide');e.style.display=''});
   const e=$('v'+v);e.classList.remove('hide');e.style.display=(v=='Chat')?'flex':'block';
   [].forEach.call($('tabs').children,b=>b.classList.toggle('on',b.dataset.v==v));
   paint();if(v=='Chat'){const m=$('msgs');m.scrollTop=m.scrollHeight}
@@ -235,11 +290,12 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 
 function paint(){
   const nick=prof.nick||'',mas=prof.mascot||'💛';
-  $('title').textContent=view=='Chat'?(nick+' '+mas):view=='Love'?'صندوق الحب 💌':'نحن 💞';
+  const T={Chat:nick+' '+mas,Love:'صندوق الحب 💌',Pr:'مواعيد الصلاة 🕌',Az:'تحدي الأذكار 📿',Gm:'ألعاب وأسئلة 🎮',Us:'نحن 💞'};$('title').textContent=T[view];
   $('sub').textContent=(view=='Chat'&&oprof.sleeping)?('🌙 '+G('نايم','نايمة')):'';
   $('lc2n').textContent='رسائل '+(nick||'الطرف الثاني');
   $('omood').textContent='مزاج '+(nick||'الطرف الثاني')+' اليوم: '+(oprof.mood||'—')+(oprof.sleeping?'  🌙':'');
   $('slp').textContent=prof.sleeping?'☀️ صحيت':G('🌙 أنا نايمة','🌙 أنا نايم');
+  paintX();
   renderLove();
 }
 
@@ -364,6 +420,177 @@ $('sgo').onclick=()=>{
   const v=$('sn').value.trim();if(v.length<3){toast('اكتب لقب من 3 حروف أو أكثر');return}
   setDoc(doc(db,'profile',me),{nick:v,mascot:selM},{merge:true}).then(()=>buildQuick()).catch(onErr);
 };
+
+/* ====== الصلاة والأذكار والألعاب والذكريات والرسائل ====== */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const D0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const dd=(a,b)=>Math.round((D0(b)-D0(a))/86400000);
+const NK=()=>prof.nick||'حبيبك';
+const say=(text,f)=>sendChat({type:'text',text,fx:f});
+const PN=['الفجر','الظهر','العصر','المغرب','العشاء'];
+let PT=[],azk={},qa={},mems=[],lets=[],notified={},seen=[];
+try{seen=JSON.parse(localStorage.getItem('seenL')||'[]')}catch(e){}
+
+const AZ=[
+{n:'🕌 آية الكرسي',c:'مرة',t:'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ'},
+{n:'📖 المعوذات',c:'3 مرات',t:'قل هو الله أحد\nقل أعوذ برب الفلق\nقل أعوذ برب الناس'},
+{n:'🌅 دعاء الصباح',c:'مرة',t:'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'},
+{n:'🌇 دعاء المساء',c:'مرة',t:'أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'},
+{n:'🤲 سيد الاستغفار',c:'مرة',t:'اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي فإنه لا يغفر الذنوب إلا أنت'},
+{n:'🛡️ الحماية',c:'3 مرات',t:'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم'},
+{n:'💛 الرضا',c:'3 مرات',t:'رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبيا'},
+{n:'📿 التسبيح',c:'100 مرة',t:'سبحان الله وبحمده'},
+{n:'🕌 بعد الصلاة',c:'بعد كل صلاة',t:'أستغفر الله (3 مرات)\nاللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام\nسبحان الله (33) • الحمد لله (33) • الله أكبر (34)'},
+{n:'🌙 قبل النوم',c:'مرة',t:'باسمك اللهم أموت وأحيا'}];
+const QS=['شن أحسن أكلة عندك؟','وين تحب نسافرو سوا؟','شن أول حاجة لاحظتها فيا؟','شن حلمك الأكبر؟','شن أكثر حاجة تضحكك؟','شن لونك المفضل؟','لو عندك يوم فاضي كامل شن تدير؟','شن أحلى ذكرى بيناتنا؟','شن حاجة صغيرة تفرحك؟','كيف تتخيل بيتنا؟','شن تبي تعلم البراء أول؟'];
+const qi=Math.floor(Date.now()/86400000)%QS.length;
+
+function startExtra(){
+  loadPrayer();
+  unsubs.push(onSnapshot(collection(db,'azkar'),s=>{azk={};s.forEach(d=>{const x=d.data();azk[d.id]=x.day==today()?(x.done||[]):[]});renderAz()},onErr));
+  unsubs.push(onSnapshot(doc(db,'qa',today()),s=>{qa=s.data()||{};renderQa()},onErr));
+  unsubs.push(onSnapshot(collection(db,'memories'),s=>{mems=s.docs.map(d=>d.data());renderMem()},onErr));
+  unsubs.push(onSnapshot(collection(db,'letters'),s=>{lets=s.docs.map(d=>({id:d.id,...d.data()}));renderLet()},onErr));
+  buildExtra();renderAz();renderQa();renderMem();renderLet();xNew();
+}
+
+/* الصلاة */
+async function loadPrayer(){
+  const n=new Date(),mk=(h,m)=>new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m);
+  PT=[[6,31],[13,5],[15,43],[18,5],[19,31]].map((t,i)=>({n:PN[i],d:mk(t[0],t[1])}));
+  renderPr();
+  try{
+    const A=await import('https://cdn.jsdelivr.net/npm/adhan@4.4.3/+esm');
+    const L=A.Coordinates?A:A.default;
+    const t=new L.PrayerTimes(new L.Coordinates(32.8872,13.1913),n,L.CalculationMethod.MuslimWorldLeague());
+    PT=[t.fajr,t.dhuhr,t.asr,t.maghrib,t.isha].map((d,i)=>({n:PN[i],d}));
+  }catch(e){console.warn('adhan',e)}
+  renderPr();
+}
+function renderPr(){
+  const l=$('prl');if(!l||!PT.length)return;l.innerHTML='';
+  const now=new Date(),nx=PT.findIndex(p=>p.d>now);
+  PT.forEach((p,i)=>{
+    const r=E('div','pr'+(i==nx?' next':''));
+    const a=E('div','',p.n);if(i==nx)a.append(E('small','','الصلاة الجاية'));
+    const t=E('div','',p.d.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}));
+    const b=E('button','','ذكّر '+NK());
+    b.onclick=()=>{say('🕌 حان وقت '+p.n+'، '+G('لا تنسى','لا تنسي')+' الصلاة','🕌');toast('وصل التذكير 🕌')};
+    r.append(a,t,b);l.append(r);
+  });
+}
+$('ntf').onclick=()=>{try{Notification.requestPermission().then(r=>toast(r=='granted'?'تم تفعيل التنبيهات 🔔':'التنبيهات مرفوضة'))}catch(e){toast('المتصفح ما يدعم التنبيهات')}};
+setInterval(()=>{
+  if(!me||!PT.length)return;
+  const now=new Date();
+  if(D0(PT[0].d)<D0(now))loadPrayer();
+  PT.forEach(p=>{const k=today()+p.n;if(!notified[k]&&now>=p.d&&now-p.d<120000){notified[k]=1;toast('🕌 حان وقت صلاة '+p.n);fx('🕌');try{if(Notification.permission=='granted')new Notification('حان وقت صلاة '+p.n,{icon:'icon-192.png'})}catch(e){}}});
+  lets.forEach(x=>{if(x.from!=me&&x.at<=Date.now()&&!seen.includes(x.id)){seen.push(x.id);try{localStorage.setItem('seenL',JSON.stringify(seen))}catch(e){}toast('💌 وصلتك رسالة من الماضي!');fx('💌');renderLet()}});
+  renderPr();
+},20000);
+
+/* الأذكار */
+function renderAz(){
+  const l=$('azl');if(!l)return;l.innerHTML='';const mine=azk[me]||[];
+  AZ.forEach((a,i)=>{
+    const dn=mine.includes(i),d=E('div','az'+(dn?' done':''));
+    d.append(E('b','',a.n),E('span','cnt',a.c),E('p','',a.t));
+    const b=E('button','',dn?'تمت ✓':'قرأتها');
+    b.onclick=()=>{const st=new Set(mine);if(dn)st.delete(i);else st.add(i);setDoc(doc(db,'azkar',me),{day:today(),done:[...st]}).catch(onErr);if(!dn)fx('⭐')};
+    d.append(b);l.append(d);
+  });
+  $('mp').textContent=mine.length*10;$('opn').textContent=(azk[other]||[]).length*10;$('op').textContent='نقاط '+NK();
+}
+$('azr').onclick=()=>{say('📿 تذكير بأذكار اليوم، '+G('لا تنساها','لا تنسيها'),'📿');toast('وصل التذكير 📿')};
+
+/* إكس أو */
+let bd=[],ov=false,bz=false;
+const WL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const wn=(b,p)=>WL.some(l=>l.every(i=>b[i]==p));
+function xDraw(){const g=$('xo');g.innerHTML='';bd.forEach((v,i)=>{const b=E('button',v=='O'?'o':'',v);b.onclick=()=>xPlay(i);g.append(b)})}
+function xNew(){if(bz)return;bd=Array(9).fill('');ov=false;xDraw();$('xh').textContent='إكس أو مع '+NK();$('xst').textContent='دورك (X)'}
+function xEnd(){
+  if(wn(bd,'X')){$('xst').textContent=G('كسبتي! 🎉','كسبت! 🎉');ov=true;fx('🏆');return true}
+  if(wn(bd,'O')){$('xst').textContent=NK()+' كسب 🐨';ov=true;return true}
+  if(bd.every(Boolean)){$('xst').textContent='تعادل 🤝';ov=true;return true}
+  return false;
+}
+function xBest(){
+  const e=[];bd.forEach((v,i)=>{if(!v)e.push(i)});
+  for(const p of ['O','X']){for(const j of e){bd[j]=p;const w=wn(bd,p);bd[j]='';if(w)return j}}
+  if(!bd[4])return 4;
+  return e[Math.floor(Math.random()*e.length)];
+}
+function xPlay(i){
+  if(ov||bz||bd[i])return;
+  bd[i]='X';xDraw();if(xEnd())return;
+  bz=true;$('xst').textContent=NK()+' يفكر... 😴';
+  setTimeout(()=>{bd[xBest()]='O';xDraw();bz=false;if(!xEnd())$('xst').textContent='دورك (X)'},700);
+}
+$('xr').onclick=xNew;
+
+/* سؤال اليوم */
+function renderQa(){
+  const q=$('qq');if(!q)return;q.textContent=QS[qi];
+  const m=qa[me],h=qa[other];
+  $('qr').textContent=(m&&h)?('جوابك: '+m+'\nجواب '+NK()+': '+h):(m?('استنى جواب '+NK()+'... 💛'):'');
+}
+$('qb').onclick=()=>{
+  const t=$('qa').value.trim();if(!t){toast('اكتب جوابك الأول');return}
+  setDoc(doc(db,'qa',today()),{[me]:t},{merge:true}).then(()=>{$('qa').value='';toast('وصل جوابك 💬')}).catch(onErr);
+};
+
+/* الذكريات */
+function renderMem(){
+  const l=$('ml');if(!l)return;l.innerHTML='';
+  [{t:'يوم تعارفنا 🤝',d:'2024-11-16'}].concat(mems).sort((a,b)=>a.d<b.d?-1:1).forEach(x=>{
+    const p=x.d.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),k=dd(new Date(),dt);
+    const s=k<0?'قبل '+(-k)+' يوم':(k==0?'اليوم! 🎉':'باقي '+k+' يوم');
+    const c=E('div','it');c.append(E('b','',x.t),E('small','',dt.getDate()+'-'+(dt.getMonth()+1)+'-'+dt.getFullYear()+' — '+s));l.append(c);
+  });
+}
+$('ma').onclick=()=>{
+  const t=$('mt').value.trim(),v=$('md').value;
+  if(!t||!v){toast('اكتب اسم المناسبة واختار التاريخ');return}
+  addDoc(collection(db,'memories'),{t,d:v,by:me}).then(()=>{$('mt').value='';toast('تمت الإضافة 📸')}).catch(onErr);
+};
+
+/* رسالة للمستقبل */
+function renderLet(){
+  const l=$('fl2');if(!l)return;l.innerHTML='';const now=Date.now();
+  lets.slice().sort((a,b)=>a.at-b.at).forEach(x=>{
+    const mineL=x.from==me;if(!mineL&&x.at>now)return;
+    const c=E('div','it');
+    c.append(E('b','',mineL?(x.at<=now?'💌 وصلت':'🔒 مجدولة'):'💌 من '+NK()),E('small','',new Date(x.at).toLocaleString('ar')));
+    if(mineL||x.at<=now)c.append(E('div','pl',x.text));
+    l.append(c);
+  });
+}
+$('fs').onclick=()=>{
+  const d=$('fd').value,t=$('ft').value,m=$('fx2').value.trim();
+  if(!d||!t||!m){toast('اختار التاريخ والوقت واكتب الرسالة');return}
+  const at=new Date(d+'T'+t).getTime();
+  if(isNaN(at)||at<=Date.now()){toast('اختار وقت جاي مش فات');return}
+  addDoc(collection(db,'letters'),{from:me,text:m,at,ts:serverTimestamp()}).then(()=>{$('fx2').value='';toast('💌 تمت جدولة الرسالة')}).catch(onErr);
+};
+
+/* صالحني وركن الكوالا */
+function buildExtra(){
+  const sl=$('sul');sl.innerHTML='';
+  [G('آسفة 🌹','آسف 🌹'),'استاحشتك 🥺','نديرو صلح 😀','سامحني 🥺','ما نبيش نظلو زعلانين 💛'].forEach(t=>{
+    const b=E('button','','🕊️ '+t);b.onclick=()=>{say('🕊️ '+t,'🕊️');toast('🕊️ وصلت رسالة الصلح')};sl.append(b);
+  });
+  $('wk').onclick=()=>{say('☀️ '+G('قوم','قومي')+' الشمس طلعت يا '+NK(),'☀️');toast('☀️ وصل التصبيح')};
+  $('ni').onclick=()=>{say('🌙 '+G('تصبح','تصبحين')+' على خير يا '+NK(),'🌙');toast('🌙 وصلت التصبيحة')};
+}
+function paintX(){
+  const k=$('kzm');if(!k)return;
+  k.textContent=prof.mascot||'💛';
+  $('kzs').textContent=oprof.sleeping?('🌙 '+NK()+' '+G('نايم','نايمة')+' z Z z'):('☀️ '+NK()+' '+G('صاحي','صاحية'));
+  $('wk').textContent='☀️ '+G('صبّح','صبّحي');
+  $('ni').textContent='🌙 '+G('تصبح','تصبحين')+' على خير';
+  $('op').textContent='نقاط '+NK();
+}
 
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 </script>
