@@ -99,6 +99,7 @@ h3{margin:16px 0 6px}
 .kz{font-size:84px;text-align:center}
 .pl{white-space:pre-line}
 textarea.inp{resize:vertical}
+#off{background:#444;color:#fff;text-align:center;padding:6px;font-size:13px}
 #setup{position:absolute;inset:0;z-index:7;background:var(--bg)}
 </style>
 </head>
@@ -119,6 +120,7 @@ textarea.inp{resize:vertical}
 
   <div id="main" style="display:none;flex-direction:column;flex:1;min-height:0">
     <div class="top"><h1 id="title"></h1><span id="sub"></span></div>
+    <div id="off" class="hide">📴 بدون نت، رسائلك تتحفظ وتوصل لما يرجع النت</div>
 
     <div id="vChat" class="v">
       <div id="msgs" class="msgs"></div>
@@ -211,7 +213,7 @@ textarea.inp{resize:vertical}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,query,where,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,addDoc,query,where,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAGKZGPTUSYYX9eAO5Zj_W_qg2cN1yTtjo",
@@ -222,7 +224,8 @@ const firebaseConfig = {
   appId: "1:152531225116:web:502583dd0001045c6bedd9"
 };
 const UIDS={'UKjfRoQgPceInPKB4OmZYjSSvBw1':'her','reueWs6MtKX9Q30Vta8OHnbiA3v1':'him'};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let me,other,prof={},oprof={},chat=[],love=[],view='Chat',unsubs=[];
@@ -592,6 +595,8 @@ function paintX(){
   $('op').textContent='نقاط '+NK();
 }
 
+const net=()=>$('off').classList.toggle('hide',navigator.onLine);
+addEventListener('online',net);addEventListener('offline',net);net();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 </script>
 </body>
