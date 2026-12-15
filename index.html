@@ -335,7 +335,7 @@ function buildQuick(){
   const items=[
     ['🎨 ستيكر',()=>openPanel(stk(),'s')],
     ['🌹 هدية',()=>openPanel(gifts,'g')],
-    ['🤗 '+G('محمدي','حنيني'),()=>{sendChat({type:'hug',text:'🤗|'+G('محمدي','حنيني')});fx('🤗💛');if(navigator.vibrate)navigator.vibrate([200,100,200])}],
+    ['🤗 '+G('محمدي','حنينتي'),()=>{sendChat({type:'hug',text:'🤗|'+G('محمدي','حنينتي')});fx('🤗💛');if(navigator.vibrate)navigator.vibrate([200,100,200])}],
     ['اشتقتلك 💛',()=>sendChat({type:'text',text:'اشتقتلك 💛'})],
     [G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥'),()=>sendChat({type:'text',text:G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥')})],
     ['ما تنساش الصلاة 🕌',()=>sendChat({type:'text',text:'ما تنساش الصلاة 🕌'})]
@@ -400,7 +400,7 @@ function buildUs(){
     mc.append(b);
   });
   const dc=$('duas');dc.innerHTML='';
-  ['الله يحفظك ويحميك','الله يوفقك ويسهل أمرك','ربي يجمعنا على خير','الله يعطيك العافية','ربي يخليك ليا يا '+G('محمدي','حنيني')].forEach(t=>{
+  ['الله يحفظك ويحميك','الله يوفقك ويسهل أمرك','ربي يجمعنا على خير','الله يعطيك العافية','ربي يخليك ليا يا '+G('محمدي','حنينتي')].forEach(t=>{
     const b=E('button','','🤲 '+t);b.onclick=()=>{sendChat({type:'text',text:'🤲 '+t});fx('🤲');toast('🤲 وصلت الدعوة')};dc.append(b);
   });
   const mm=$('mas');mm.innerHTML='';
@@ -454,7 +454,12 @@ function startExtra(){
   unsubs.push(onSnapshot(doc(db,'qa',today()),s=>{qa=s.data()||{};renderQa()},onErr));
   unsubs.push(onSnapshot(collection(db,'memories'),s=>{mems=s.docs.map(d=>d.data());renderMem()},onErr));
   unsubs.push(onSnapshot(collection(db,'letters'),s=>{lets=s.docs.map(d=>({id:d.id,...d.data()}));renderLet()},onErr));
-  buildExtra();renderAz();renderQa();renderMem();renderLet();xNew();
+  buildExtra();renderAz();renderQa();renderMem();renderLet();
+  unsubs.push(onSnapshot(doc(db,'xo','game'),s=>{
+    const nw=s.data()||null;
+    if(xg!==undefined&&nw&&nw.winner&&(!xg||xg.winner!=nw.winner||xg.n!=nw.n)){if(nw.winner==me)fx('🏆');else if(nw.winner!='draw')fx('😅')}
+    xg=nw;xRender();
+  },onErr));
 }
 
 /* الصلاة */
@@ -506,31 +511,38 @@ function renderAz(){
 }
 $('azr').onclick=()=>{say('📿 تذكير بأذكار اليوم، '+G('لا تنساها','لا تنسيها'),'📿');toast('وصل التذكير 📿')};
 
-/* إكس أو */
-let bd=[],ov=false,bz=false;
-const WL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const wn=(b,p)=>WL.some(l=>l.every(i=>b[i]==p));
-function xDraw(){const g=$('xo');g.innerHTML='';bd.forEach((v,i)=>{const b=E('button',v=='O'?'o':'',v);b.onclick=()=>xPlay(i);g.append(b)})}
-function xNew(){if(bz)return;bd=Array(9).fill('');ov=false;xDraw();$('xh').textContent='إكس أو مع '+NK();$('xst').textContent='دورك (X)'}
-function xEnd(){
-  if(wn(bd,'X')){$('xst').textContent=G('كسبتي! 🎉','كسبت! 🎉');ov=true;fx('🏆');return true}
-  if(wn(bd,'O')){$('xst').textContent=NK()+' كسب 🐨';ov=true;return true}
-  if(bd.every(Boolean)){$('xst').textContent='تعادل 🤝';ov=true;return true}
-  return false;
-}
-function xBest(){
-  const e=[];bd.forEach((v,i)=>{if(!v)e.push(i)});
-  for(const p of ['O','X']){for(const j of e){bd[j]=p;const w=wn(bd,p);bd[j]='';if(w)return j}}
-  if(!bd[4])return 4;
-  return e[Math.floor(Math.random()*e.length)];
+/* إكس أو (لاعبين على جهازين) */
+let xg;
+const XL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const xwin=(b,p)=>XL.some(l=>l.every(i=>b[i]==p));
+const XW={
+  him:['{n} حتى وهو نعسان ربح 😀','{n} ربح وهو مغمض عينيه 😴','النوم ما منع {n} يربح! 🐨'],
+  her:['{n} ربحت وهي ما شاء الله عليها 😎','{n} ضربتك ضربة وحدة! 💪','ما تتحداش {n}، هي دايما تربح 😏']
+};
+function xRender(){
+  const g=$('xo');if(!g)return;g.innerHTML='';
+  $('xh').textContent='إكس أو مع '+NK();
+  if(!xg){$('xst').textContent='اضغط «لعبة جديدة» وحبيبك يشوفها عنده 🎮';for(let i=0;i<9;i++)g.append(E('button'));return}
+  for(let i=0;i<9;i++){
+    const v=xg.b[i],sym=!v?'':(v==xg.x?'X':'O');
+    const bt=E('button',sym=='O'?'o':'',sym);bt.onclick=()=>xPlay(i);g.append(bt);
+  }
+  let t;
+  if(xg.winner=='draw')t='تعادل 🤝';
+  else if(xg.winner==me)t=G('كسبتي! 🎉','كسبت! 🎉');
+  else if(xg.winner){const a=XW[xg.winner];t=a[(xg.n||0)%a.length].replace('{n}',NK())}
+  else t=xg.turn==me?'دورك 👈':'دور '+NK()+'... ⏳';
+  $('xst').textContent=t;
 }
 function xPlay(i){
-  if(ov||bz||bd[i])return;
-  bd[i]='X';xDraw();if(xEnd())return;
-  bz=true;$('xst').textContent=NK()+' يفكر... 😴';
-  setTimeout(()=>{bd[xBest()]='O';xDraw();bz=false;if(!xEnd())$('xst').textContent='دورك (X)'},700);
+  if(!xg||xg.winner||xg.turn!=me||xg.b[i])return;
+  const b=xg.b.slice();b[i]=me;
+  let w='';if(xwin(b,me))w=me;else if(b.every(Boolean))w='draw';
+  updateDoc(doc(db,'xo','game'),{b,turn:other,winner:w}).catch(onErr);
 }
-$('xr').onclick=xNew;
+$('xr').onclick=()=>{
+  setDoc(doc(db,'xo','game'),{b:Array(9).fill(''),turn:me,x:me,winner:'',n:Date.now()}).then(()=>say('🎮 يلا نلعبو إكس أو','🎮')).catch(onErr);
+};
 
 /* سؤال اليوم */
 function renderQa(){
