@@ -1,4 +1,4 @@
-const C='beit-v2';
+const C='beit-v3';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));
@@ -15,4 +15,13 @@ self.addEventListener('fetch',e=>{
     if(res&&(res.ok||res.type=='opaque')){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}
     return res;
   }).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))));
+});
+
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data.json()}catch(_){}
+  e.waitUntil(self.registration.showNotification(d.title||'بيت البراء',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'msg',lang:'ar',dir:'rtl',renotify:true}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus' in c)return c.focus()}return clients.openWindow('./')}));
 });

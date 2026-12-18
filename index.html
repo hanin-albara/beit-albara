@@ -246,7 +246,7 @@ const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nul
 let me,other,prof={},oprof={},chat=[],love=[],view='Chat',unsubs=[];
 const G=(f,m)=>me=='her'?f:m;
 const MASC=['🐨','🐻','🐱','🐰','🦁','🧸','💛','🐄','🐭','🌹'];
-const PUSH_URL='';
+const PUSH_URL='https://beit-push.netlify.app/api';
 const VAPID_PUB='BGtnr06_wb-MONq5SlMhZDL7-zq2pPKEqHaGWmxtOLd_QmlDE1uGKudPN4AZq61eE2QTPV8Ffockq2Ib-WqsA-4';
 
 function toast(t){const x=$('toast');x.textContent=t;x.className='show';setTimeout(()=>x.className='',3800)}
@@ -275,7 +275,8 @@ onAuthStateChanged(auth,u=>{
 /* ---------- التشغيل ---------- */
 function start(){
   let first1=true,first2=true;
-  unsubs.push(onSnapshot(doc(db,'profile',me),s=>{prof=s.data()||{};if(!prof.nick)$('setup').classList.remove('hide');else $('setup').classList.add('hide');paint()},onErr));
+  unsubs.push(onSnapshot(doc(db,'profile',me),s=>{prof=s.data()||{};if(!prof.nick)$('setup').classList.remove('hide');else $('setup').classList.add('hide');paint();
+    if(prof.nick&&prof.nick!==regNick){regNick=prof.nick;if(window.Notification&&Notification.permission=='granted')enablePush()}},onErr));
   unsubs.push(onSnapshot(doc(db,'profile',other),s=>{oprof=s.data()||{};paint()},onErr));
   unsubs.push(onSnapshot(query(collection(db,'chat'),orderBy('ts','desc'),limit(100)),snap=>{
     chat=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();renderChat();
@@ -633,7 +634,7 @@ $('fs').onclick=()=>{
   if(!d||!t||!m){toast('اختار التاريخ والوقت واكتب الرسالة');return}
   const at=new Date(d+'T'+t).getTime();
   if(isNaN(at)||at<=Date.now()){toast('اختار وقت جاي مش فات');return}
-  addDoc(collection(db,'letters'),{from:me,text:m,at,ts:serverTimestamp()}).then(()=>{$('fx2').value='';toast('💌 تمت جدولة الرسالة')}).catch(onErr);
+  addDoc(collection(db,'letters'),{from:me,text:m,at,ts:serverTimestamp()}).then(()=>{$('fx2').value='';api({action:'letter',at});toast('💌 تمت جدولة الرسالة')}).catch(onErr);
 };
 
 /* صالحني وركن الكوالا */
@@ -661,13 +662,15 @@ function ev(text,f,kind,msg){
   notify(oprof.nick||'بيت البراء',text);
 }
 /* ====== الإشعارات الخارجية ====== */
-async function notify(title,body){
+async function api(body){
   try{
-    if(!PUSH_URL||oprof.sleeping||!auth.currentUser)return;
+    if(!PUSH_URL||!auth.currentUser)return;
     const t=await auth.currentUser.getIdToken();
-    fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({title,body})}).catch(()=>{});
+    return await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
   }catch(e){}
 }
+function notify(title,body){if(oprof.sleeping)return;api({action:'notify',title,body})}
+let regNick;
 const u8=b=>{const s=(b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 async function enablePush(){
   try{
@@ -677,7 +680,7 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
-    await setDoc(doc(db,'push',me),{subs:[sub.toJSON()],at:Date.now()});
+    await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
     $('pns').textContent='✅ الإشعارات شغالة على هذا التلفون';
   }catch(e){console.error(e);toast('ما قدرنا نفعل الإشعارات')}
 }
