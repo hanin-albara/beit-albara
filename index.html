@@ -100,15 +100,6 @@ h3{margin:16px 0 6px}
 .pl{white-space:pre-line}
 textarea.inp{resize:vertical}
 #off{background:#444;color:#fff;text-align:center;padding:6px;font-size:13px}
-.mw{display:flex;flex-direction:column;max-width:80%;gap:3px}
-.mw.mine{align-self:flex-start;align-items:flex-start}
-.mw.theirs{align-self:flex-end;align-items:flex-end}
-.mw .b{align-self:auto;max-width:100%}
-.rx{font-size:14px;background:var(--c);border-radius:999px;padding:1px 8px;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-top:-6px}
-.ab{display:flex;gap:4px;background:var(--c);border-radius:999px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.25);flex-wrap:wrap;align-items:center}
-.ab button{background:transparent;font-size:20px;padding:2px 4px;border-radius:50%}
-.ab button.on{background:var(--y)}
-.ab .del{font-size:13px;font-weight:700;color:var(--r);border-radius:999px}
 #setup{position:absolute;inset:0;z-index:7;background:var(--bg)}
 </style>
 </head>
@@ -157,16 +148,10 @@ textarea.inp{resize:vertical}
       <h3>لقبه عندي ✏️</h3>
       <div class="fl"><input id="nk" class="inp" maxlength="14" placeholder="اللقب (3 حروف أو أكثر)"><button class="btn sky" id="nks">حفظ اللقب</button></div>
       <div class="chips" id="mas"></div>
-      <div id="pnx" class="hide">
-      <h3>الإشعارات 🔔</h3>
-      <button class="btn" id="pn">🔔 فعّل الإشعارات (حتى وهو مقفول)</button>
-      <div class="note" id="pns"></div>
-      </div>
       <h3>صالحني 🕊️</h3>
       <div class="chips" id="sul"></div>
       <h3>ركن الكوالا</h3>
-      <div class="it"><div class="kz" id="kzm"></div><div class="note" id="kzs"></div>
-      <div class="note pl" id="kzl"></div></div>
+      <div class="it"><div class="kz" id="kzm"></div><div class="note" id="kzs"></div></div>
       <div class="chips gap"><button id="wk">☀️ صبّح</button><button id="ni">🌙 تصبح على خير</button></div>
       <h3>ألبوم ذكرياتنا 📸</h3>
       <div class="fl"><input id="mt" class="inp" placeholder="اسم المناسبة"><input id="md" type="date" class="inp"><button class="btn sky" id="ma">إضافة للألبوم</button></div>
@@ -246,8 +231,6 @@ const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nul
 let me,other,prof={},oprof={},chat=[],love=[],view='Chat',unsubs=[];
 const G=(f,m)=>me=='her'?f:m;
 const MASC=['🐨','🐻','🐱','🐰','🦁','🧸','💛','🐄','🐭','🌹'];
-const PUSH_URL='https://beit-push.netlify.app/api';
-const VAPID_PUB='BGtnr06_wb-MONq5SlMhZDL7-zq2pPKEqHaGWmxtOLd_QmlDE1uGKudPN4AZq61eE2QTPV8Ffockq2Ib-WqsA-4';
 
 function toast(t){const x=$('toast');x.textContent=t;x.className='show';setTimeout(()=>x.className='',3800)}
 function fx(e){const f=$('fx');f.textContent=e;f.className='';void f.offsetWidth;f.className='go'}
@@ -275,8 +258,7 @@ onAuthStateChanged(auth,u=>{
 /* ---------- التشغيل ---------- */
 function start(){
   let first1=true,first2=true;
-  unsubs.push(onSnapshot(doc(db,'profile',me),s=>{prof=s.data()||{};if(!prof.nick)$('setup').classList.remove('hide');else $('setup').classList.add('hide');paint();
-    if(prof.nick&&prof.nick!==regNick){regNick=prof.nick;if(window.Notification&&Notification.permission=='granted')enablePush()}},onErr));
+  unsubs.push(onSnapshot(doc(db,'profile',me),s=>{prof=s.data()||{};if(!prof.nick)$('setup').classList.remove('hide');else $('setup').classList.add('hide');paint()},onErr));
   unsubs.push(onSnapshot(doc(db,'profile',other),s=>{oprof=s.data()||{};paint()},onErr));
   unsubs.push(onSnapshot(query(collection(db,'chat'),orderBy('ts','desc'),limit(100)),snap=>{
     chat=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();renderChat();
@@ -321,37 +303,17 @@ function paint(){
 }
 
 /* ---------- المحادثة ---------- */
-let sel=null;
-function renderChat(keep){
-  const m=$('msgs'),st=m.scrollTop;m.innerHTML='';
+function renderChat(){
+  const m=$('msgs');m.innerHTML='';
   chat.forEach(x=>{
-    const w=E('div','mw '+(x.from==me?'mine':'theirs'));
     const b=E('div','b '+(x.from==me?'mine':'theirs')+(x.type!='text'?' big':''));
     if(x.type=='text')b.textContent=x.text;
     else{const p=(x.text||'|').split('|');b.append(E('div','e',p[0]),E('div','l',p[1]||''))}
-    b.onclick=()=>{sel=(sel==x.id?null:x.id);renderChat(true)};
-    w.append(b);
-    const rs=Object.values(x.r||{}).filter(Boolean);
-    if(rs.length)w.append(E('div','rx',rs.join(' ')));
-    if(sel==x.id){
-      const ab=E('div','ab'),cur=(x.r||{})[me];
-      ['❤️','😂','😮','😢','👍','🙏'].forEach(e=>{
-        const t=E('button',cur==e?'on':'',e);
-        t.onclick=ev2=>{ev2.stopPropagation();updateDoc(doc(db,'chat',x.id),{['r.'+me]:cur==e?'':e}).catch(onErr);if(cur!=e&&x.from!=me)notify(oprof.nick||'بيت البراء',e+' تفاعل على رسالتك');sel=null};
-        ab.append(t);
-      });
-      if(x.from==me){
-        const d=E('button','del','🗑️ حذف');
-        d.onclick=ev2=>{ev2.stopPropagation();if(confirm('تحذف الرسالة؟'))deleteDoc(doc(db,'chat',x.id)).catch(onErr);sel=null};
-        ab.append(d);
-      }
-      w.append(ab);
-    }
-    m.append(w);
+    m.append(b);
   });
-  m.scrollTop=keep?st:m.scrollHeight;
+  m.scrollTop=m.scrollHeight;
 }
-const sendChat=o=>{notify(oprof.nick||'بيت البراء',o.type=='text'?o.text:(o.text||'').replace('|',' '));return addDoc(collection(db,'chat'),{from:me,ts:serverTimestamp(),...o}).catch(onErr)};
+const sendChat=o=>addDoc(collection(db,'chat'),{from:me,ts:serverTimestamp(),...o}).catch(onErr);
 function sendText(){const t=$('txt').value.trim();if(!t)return;$('txt').value='';sendChat({type:'text',text:t});if(oprof.sleeping)toast('🌙 وصلت بدون صوت، هو نايم')}
 $('sd').onclick=sendText;
 $('txt').onkeydown=e=>{if(e.key=='Enter')sendText()};
@@ -374,9 +336,9 @@ function buildQuick(){
     ['🎨 ستيكر',()=>openPanel(stk(),'s')],
     ['🌹 هدية',()=>openPanel(gifts,'g')],
     ['🤗 '+G('محمدي','حنينتي'),()=>{sendChat({type:'hug',text:'🤗|'+G('محمدي','حنينتي')});fx('🤗💛');if(navigator.vibrate)navigator.vibrate([200,100,200])}],
-    ['اشتقتلك 💛',()=>ev('اشتقتلك 💛','💛','miss','💛 وصلت')],
-    [G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥'),()=>ev(G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥'),'🧥','miss','🧥 وصلت')],
-    ['ما تنساش الصلاة 🕌',()=>ev('ما تنساش الصلاة 🕌','🕌','remind','🕌 وصل التذكير')]
+    ['اشتقتلك 💛',()=>sendChat({type:'text',text:'اشتقتلك 💛'})],
+    [G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥'),()=>sendChat({type:'text',text:G('البس ثقيل، الجو بارد 🧥','البسي ثقيل، الجو بارد 🧥')})],
+    ['ما تنساش الصلاة 🕌',()=>sendChat({type:'text',text:'ما تنساش الصلاة 🕌'})]
   ];
   items.forEach(x=>{const b=E('button','',x[0]);b.onclick=x[1];q.append(b)});
 }
@@ -406,7 +368,7 @@ $('emod').onclick=e=>{if(e.target==$('emod'))$('emod').classList.add('hide')};
 $('lsend').onclick=async()=>{
   const t=$('ltx').value.trim();if(!t){toast('اكتب رسالتك الأول');return}
   $('ltx').value='';
-  try{await addDoc(collection(db,'love'),{from:me,text:t,read:false,ts:serverTimestamp()});fx('💌');notify(oprof.nick||'بيت البراء','💌 دخل ظرف جديد في الصندوق');toast('💌 دخل ظرف '+(me=='her'?'سماوي':'أصفر')+' الصندوق')}catch(e){onErr(e)}
+  try{await addDoc(collection(db,'love'),{from:me,text:t,read:false,ts:serverTimestamp()});fx('💌');toast('💌 دخل ظرف '+(me=='her'?'سماوي':'أصفر')+' الصندوق')}catch(e){onErr(e)}
 };
 $('gbox').onclick=async()=>{
   const m=love.find(x=>x.from==other&&!x.read);
@@ -415,7 +377,6 @@ $('gbox').onclick=async()=>{
     const nm=me=='her'?['حبيبتك','بنيتك','حنينتك']:['حبيبك','محمدك','بابا'];
     const n=nm[Math.floor(Math.random()*nm.length)];
     await addDoc(collection(db,'nudges'),{to:other,text:n+' '+(me=='her'?'تنتظر':'ينتظر')+' رسالتك 💌',ts:serverTimestamp()});
-    notify(oprof.nick||'بيت البراء',n+' '+(me=='her'?'تنتظر':'ينتظر')+' رسالتك 💌');
     toast('🔔 ما فيش رسالة جديدة، وصله إشعار إنك تنتظر رسالته');
   }catch(e){onErr(e)}
 };
@@ -440,7 +401,7 @@ function buildUs(){
   });
   const dc=$('duas');dc.innerHTML='';
   ['الله يحفظك ويحميك','الله يوفقك ويسهل أمرك','ربي يجمعنا على خير','الله يعطيك العافية','ربي يخليك ليا يا '+G('محمدي','حنينتي')].forEach(t=>{
-    const b=E('button','','🤲 '+t);b.onclick=()=>ev('🤲 '+t,'🤲','dua','🤲 وصلت الدعوة');dc.append(b);
+    const b=E('button','','🤲 '+t);b.onclick=()=>{sendChat({type:'text',text:'🤲 '+t});fx('🤲');toast('🤲 وصلت الدعوة')};dc.append(b);
   });
   const mm=$('mas');mm.innerHTML='';
   MASC.forEach(e=>{const b=E('button','',e);b.onclick=()=>{setDoc(doc(db,'profile',me),{mascot:e},{merge:true}).then(()=>{buildQuick();toast('تم تغيير الرمز '+e)}).catch(onErr)};mm.append(b)});
@@ -499,15 +460,6 @@ function startExtra(){
     if(xg!==undefined&&nw&&nw.winner&&(!xg||xg.winner!=nw.winner||xg.n!=nw.n)){if(nw.winner==me)fx('🏆');else if(nw.winner!='draw')fx('😅')}
     xg=nw;xRender();
   },onErr));
-  unsubs.push(onSnapshot(query(collection(db,'events'),orderBy('ts','desc'),limit(30)),snap=>{
-    kLast=snap.docs.map(d=>d.data()).find(x=>x.kind=='koala')||null;paintX();
-    if(!evFirst)snap.docChanges().forEach(c=>{
-      if(c.type!='added'||c.doc.metadata.hasPendingWrites)return;
-      const m=c.doc.data();if(m.from!=me&&recent(m.ts)){fx(m.fx||'💛');toast((prof.nick||'')+': '+m.text)}
-    });
-    evFirst=false;
-  },onErr));
-  if(window.Notification&&Notification.permission=='granted')enablePush();
 }
 
 /* الصلاة */
@@ -531,7 +483,7 @@ function renderPr(){
     const a=E('div','',p.n);if(i==nx)a.append(E('small','','الصلاة الجاية'));
     const t=E('div','',p.d.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}));
     const b=E('button','','ذكّر '+NK());
-    b.onclick=()=>ev('🕌 حان وقت '+p.n+'، '+G('لا تنسى','لا تنسي')+' الصلاة','🕌','remind','وصل التذكير 🕌');
+    b.onclick=()=>{say('🕌 حان وقت '+p.n+'، '+G('لا تنسى','لا تنسي')+' الصلاة','🕌');toast('وصل التذكير 🕌')};
     r.append(a,t,b);l.append(r);
   });
 }
@@ -557,7 +509,7 @@ function renderAz(){
   });
   $('mp').textContent=mine.length*10;$('opn').textContent=(azk[other]||[]).length*10;$('op').textContent='نقاط '+NK();
 }
-$('azr').onclick=()=>ev('📿 تذكير بأذكار اليوم، '+G('لا تنساها','لا تنسيها'),'📿','remind','وصل التذكير 📿');
+$('azr').onclick=()=>{say('📿 تذكير بأذكار اليوم، '+G('لا تنساها','لا تنسيها'),'📿');toast('وصل التذكير 📿')};
 
 /* إكس أو (لاعبين على جهازين) */
 let xg;
@@ -600,7 +552,7 @@ function renderQa(){
 }
 $('qb').onclick=()=>{
   const t=$('qa').value.trim();if(!t){toast('اكتب جوابك الأول');return}
-  setDoc(doc(db,'qa',today()),{[me]:t},{merge:true}).then(()=>{$('qa').value='';notify(oprof.nick||'بيت البراء','💬 جاوب على سؤال اليوم');toast('وصل جوابك 💬')}).catch(onErr);
+  setDoc(doc(db,'qa',today()),{[me]:t},{merge:true}).then(()=>{$('qa').value='';toast('وصل جوابك 💬')}).catch(onErr);
 };
 
 /* الذكريات */
@@ -634,17 +586,17 @@ $('fs').onclick=()=>{
   if(!d||!t||!m){toast('اختار التاريخ والوقت واكتب الرسالة');return}
   const at=new Date(d+'T'+t).getTime();
   if(isNaN(at)||at<=Date.now()){toast('اختار وقت جاي مش فات');return}
-  addDoc(collection(db,'letters'),{from:me,text:m,at,ts:serverTimestamp()}).then(()=>{$('fx2').value='';api({action:'letter',at});toast('💌 تمت جدولة الرسالة')}).catch(onErr);
+  addDoc(collection(db,'letters'),{from:me,text:m,at,ts:serverTimestamp()}).then(()=>{$('fx2').value='';toast('💌 تمت جدولة الرسالة')}).catch(onErr);
 };
 
 /* صالحني وركن الكوالا */
 function buildExtra(){
   const sl=$('sul');sl.innerHTML='';
   [G('آسفة 🌹','آسف 🌹'),'استاحشتك 🥺','نديرو صلح 😀','سامحني 🥺','ما نبيش نظلو زعلانين 💛'].forEach(t=>{
-    const b=E('button','','🕊️ '+t);b.onclick=()=>ev('🕊️ '+t,'🕊️','peace','🕊️ وصلت رسالة الصلح');sl.append(b);
+    const b=E('button','','🕊️ '+t);b.onclick=()=>{say('🕊️ '+t,'🕊️');toast('🕊️ وصلت رسالة الصلح')};sl.append(b);
   });
-  $('wk').onclick=()=>ev('☀️ '+G('قوم','قومي')+' الشمس طلعت يا '+NK(),'☀️','koala','☀️ وصل التصبيح');
-  $('ni').onclick=()=>ev('🌙 '+G('تصبح','تصبحين')+' على خير يا '+NK(),'🌙','koala','🌙 وصلت التصبيحة');
+  $('wk').onclick=()=>{say('☀️ '+G('قوم','قومي')+' الشمس طلعت يا '+NK(),'☀️');toast('☀️ وصل التصبيح')};
+  $('ni').onclick=()=>{say('🌙 '+G('تصبح','تصبحين')+' على خير يا '+NK(),'🌙');toast('🌙 وصلت التصبيحة')};
 }
 function paintX(){
   const k=$('kzm');if(!k)return;
@@ -652,40 +604,8 @@ function paintX(){
   $('kzs').textContent=oprof.sleeping?('🌙 '+NK()+' '+G('نايم','نايمة')+' z Z z'):('☀️ '+NK()+' '+G('صاحي','صاحية'));
   $('wk').textContent='☀️ '+G('صبّح','صبّحي');
   $('ni').textContent='🌙 '+G('تصبح','تصبحين')+' على خير';
-  $('kzl').textContent=kLast?((kLast.from==me?'أنا':NK())+': '+kLast.text):'';
   $('op').textContent='نقاط '+NK();
 }
-
-let kLast=null,evFirst=true;
-function ev(text,f,kind,msg){
-  addDoc(collection(db,'events'),{from:me,text,fx:f,kind,ts:serverTimestamp()}).then(()=>{fx(f);toast(msg||'وصلت 💛')}).catch(onErr);
-  notify(oprof.nick||'بيت البراء',text);
-}
-/* ====== الإشعارات الخارجية ====== */
-async function api(body){
-  try{
-    if(!PUSH_URL||!auth.currentUser)return;
-    const t=await auth.currentUser.getIdToken();
-    return await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
-  }catch(e){}
-}
-function notify(title,body){if(oprof.sleeping)return;api({action:'notify',title,body})}
-let regNick;
-const u8=b=>{const s=(b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-async function enablePush(){
-  try{
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ما يدعم الإشعارات، جرب Chrome');return}
-    const perm=await Notification.requestPermission();
-    if(perm!='granted'){toast('لازم تسمح بالإشعارات');return}
-    const reg=await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
-    await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
-    $('pns').textContent='✅ الإشعارات شغالة على هذا التلفون';
-  }catch(e){console.error(e);toast('ما قدرنا نفعل الإشعارات')}
-}
-$('pn').onclick=async()=>{await enablePush();if($('pns').textContent)toast('🔔 تم تفعيل الإشعارات')};
-if(PUSH_URL)$('pnx').classList.remove('hide');
 
 const net=()=>$('off').classList.toggle('hide',navigator.onLine);
 addEventListener('online',net);addEventListener('offline',net);net();
