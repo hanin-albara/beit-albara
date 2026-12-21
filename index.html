@@ -127,6 +127,11 @@ textarea.inp{resize:vertical}
 .uc.ok{outline:3px solid var(--r);transform:translateY(-8px)}
 .pk{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;gap:10px;align-items:center;justify-content:center}
 .pk .uc{width:72px;height:96px;font-size:16px}
+.lane{position:relative;height:56px;background:var(--c);border-radius:14px;margin:8px 0;border-bottom:4px solid var(--s);overflow:hidden}
+.car{position:absolute;top:8px;right:0;font-size:32px;transition:right .15s}
+.fin{position:absolute;left:8px;top:10px;font-size:26px}
+.tapb{height:90px;font-size:22px;margin-top:10px;touch-action:manipulation}
+.tm{font-size:11px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -257,7 +262,7 @@ textarea.inp{resize:vertical}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,addDoc,query,where,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,addDoc,query,where,orderBy,limit,onSnapshot,serverTimestamp,doc,setDoc,updateDoc,deleteDoc,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAGKZGPTUSYYX9eAO5Zj_W_qg2cN1yTtjo",
@@ -341,7 +346,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 function paint(){
   const nick=prof.nick||'',mas=prof.mascot||'💛';
   const T={Chat:nick+' '+mas,Love:'صندوق الحب 💌',Pr:'مواعيد الصلاة 🕌',Az:'تحدي الأذكار 📿',Gm:'ألعاب وأسئلة 🎮',Us:'نحن 💞'};$('title').textContent=T[view];
-  $('sub').textContent=(view=='Chat'&&oprof.sleeping)?('🌙 '+G('نايم','نايمة')):'';
+  $('sub').textContent=view=='Chat'?((oprof.sleeping?'🌙 '+G('نايم','نايمة')+' · ':'')+presenceText()):'';
   $('lc2n').textContent='رسائل '+(nick||'الطرف الثاني');
   $('omood').textContent='مزاج '+(nick||'الطرف الثاني')+' اليوم: '+(oprof.mood||'—')+(oprof.sleeping?'  🌙':'');
   $('slp').textContent=prof.sleeping?'☀️ صحيت':G('🌙 أنا نايمة','🌙 أنا نايم');
@@ -361,6 +366,8 @@ function renderChat(keep){
     else{const p=(x.text||'|').split('|');b.append(E('div','e',p[0]),E('div','l',p[1]||''))}
     b.onclick=()=>openMsg(x);
     w.append(b);
+    const tmx=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}):'';
+    if(tmx)w.append(E('div','tm',tmx));
     const rs=Object.values(x.r||{}).filter(Boolean);
     if(rs.length)w.append(E('div','rx',rs.join(' ')));
     m.append(w);
@@ -522,15 +529,17 @@ const QS=['شن أحسن أكلة عندك؟','وين تحب نسافرو سوا
 const qi=Math.floor(Date.now()/86400000)%QS.length;
 
 function startExtra(){
-  loadPrayer();
+  beat(true);loadPrayer();
   unsubs.push(onSnapshot(collection(db,'azkar'),s=>{azk={};s.forEach(d=>{const x=d.data();azk[d.id]=x.day==today()?(x.done||[]):[]});renderAz()},onErr));
   unsubs.push(onSnapshot(doc(db,'qa',today()),s=>{qa=s.data()||{};renderQa()},onErr));
   unsubs.push(onSnapshot(collection(db,'memories'),s=>{mems=s.docs.map(d=>d.data());renderMem()},onErr));
   unsubs.push(onSnapshot(collection(db,'letters'),s=>{lets=s.docs.map(d=>({id:d.id,...d.data()}));renderLet()},onErr));
   buildExtra();renderAz();renderQa();renderMem();renderLet();
-  unsubs.push(onSnapshot(doc(db,'uno','game'),s=>{
+  unsubs.push(onSnapshot(doc(db,'race','game'),s=>{
     const nw=s.data()||null;
     if(xg!==undefined&&nw&&nw.winner&&(!xg||xg.winner!=nw.winner||xg.n!=nw.n)){if(nw.winner==me)fx('🏆');else if(nw.winner!='draw')fx('😅')}
+    if(nw&&xg&&xg.n!=nw.n)myTaps=0;
+    if(nw&&nw.progress&&nw.progress[me]>myTaps)myTaps=nw.progress[me];
     xg=nw;xRender();
   },onErr));
   unsubs.push(onSnapshot(query(collection(db,'events'),orderBy('ts','desc'),limit(30)),snap=>{
@@ -594,63 +603,45 @@ function renderAz(){
 }
 $('azr').onclick=()=>ev('📿 تذكير بأذكار اليوم، '+G('لا تنساها','لا تنسيها'),'📿','remind','وصل التذكير 📿');
 
-/* أونو (لاعبين على جهازين) */
-let xg;
-const CN={R:'أحمر',Y:'أصفر',G:'أخضر',B:'أزرق'};
+/* سباق (لاعبين على جهازين) */
+let xg,myTaps=0,wTimer=false;
+const GOAL=40;
 const XW={
   him:['{n} حتى وهو نعسان ربح 😀','{n} ربح وهو مغمض عينيه 😴','النوم ما منع {n} يربح! 🐨'],
   her:['{n} ربحت وهي ما شاء الله عليها 😎','{n} ضربتك ضربة وحدة! 💪','ما تتحداش {n}، هي دايما تربح 😏']
 };
-const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function mkDeck(){const d=[];['R','Y','G','B'].forEach(c=>{d.push(c+'0');['1','2','3','4','5','6','7','8','9','S','V','D'].forEach(v=>d.push(c+v,c+v))});for(let i=0;i<4;i++)d.push('KW','KF');return shuf(d)}
-const canPlay=(c,g)=>c[0]=='K'||c[0]==g.color||c[1]==g.disc[g.disc.length-1][1];
-function drawN(g,r,n){for(let i=0;i<n;i++){if(!g.deck.length){const t=g.disc.pop();g.deck=shuf(g.disc.slice());g.disc=[t]}if(!g.deck.length)return;g.hands[r].push(g.deck.shift())}}
-const lbl=c=>({S:'⊘',V:'⇄',D:'+2',W:'🌈',F:'+4'}[c[1]]||c[1]);
-const cardEl=c=>E('div','uc c-'+c[0],lbl(c));
 function xRender(){
-  const bx=$('xo');if(!bx)return;bx.innerHTML='';
-  $('xh').textContent='أونو مع '+NK();
-  if(!xg){$('xst').textContent='اضغط «لعبة جديدة» وحبيبك يشوفها عنده 🎴';return}
-  const top=xg.disc[xg.disc.length-1],mine=xg.hands[me]||[],th=(xg.hands[other]||[]).length;
+  const bx=$('xo');if(!bx)return;
+  $('xh').textContent='سباق مع '+NK();
+  if(!xg){bx.innerHTML='';bx.dataset.n='';$('xst').textContent='اضغط «لعبة جديدة» وحبيبك يشوفها عنده 🏎️';return}
+  if(bx.dataset.n!=String(xg.n)){
+    bx.dataset.n=String(xg.n);bx.innerHTML='';
+    [['L1',other],['L0',me]].forEach(([id,r])=>{const l=E('div','lane');l.id=id;l.append(E('div','fin','🏁'),E('div','car',r==me?'🏎️':(prof.mascot||'🐨')));bx.append(l)});
+    const tb=E('button','btn tapb','🏎️ اضغط! اضغط!');tb.id='tapb';tb.onpointerdown=e=>{e.preventDefault();raceTap()};bx.append(tb);
+  }
+  const pr=xg.progress||{},left=Math.ceil((xg.startAt-Date.now())/1000);
+  $('L0').querySelector('.car').style.right=Math.min(86,(Math.max(myTaps,pr[me]||0)/GOAL)*86)+'%';
+  $('L1').querySelector('.car').style.right=Math.min(86,((pr[other]||0)/GOAL)*86)+'%';
   let t;
   if(xg.winner==me)t=G('كسبتي! 🎉','كسبت! 🎉');
   else if(xg.winner){const a=XW[xg.winner];t=a[(xg.n||0)%a.length].replace('{n}',NK())}
-  else t=xg.turn==me?'دورك 👈 اضغط ورقة مضيئة أو اسحب':'دور '+NK()+'... ⏳';
+  else if(left>0)t=G('استعدي','استعد')+'... '+left;
+  else t='يلا! اضغط بسرعة 🏁';
   $('xst').textContent=t;
-  const o=E('div','note',NK()+': '+th+' ورقة'+(th==1?' — أونو! 🔥':''));
-  const mid=E('div','umid');mid.append(cardEl(top),E('div','','اللون: '+CN[xg.color]));
-  const hand=E('div','uhand');
-  mine.forEach((c,i)=>{const el=cardEl(c);if(xg.turn==me&&!xg.winner&&canPlay(c,xg))el.classList.add('ok');el.onclick=()=>unoPlay(i);hand.append(el)});
-  bx.append(o,mid,hand);
-  if(xg.turn==me&&!xg.winner){const dr=E('button','btn sky','🂠 اسحب ورقة');dr.onclick=unoDraw;bx.append(dr)}
+  $('tapb').disabled=!!xg.winner||left>0;
 }
-function pickColor(cb){const o=E('div','pk');['R','Y','G','B'].forEach(c=>{const b=E('button','uc c-'+c,CN[c]);b.onclick=()=>{o.remove();cb(c)};o.append(b)});$('app').append(o)}
-function unoPlay(i,col){
-  if(!xg||xg.winner||xg.turn!=me)return;
-  const g=JSON.parse(JSON.stringify(xg)),c=g.hands[me][i];
-  if(!c||!canPlay(c,g))return;
-  if(c[0]=='K'&&!col){pickColor(k=>unoPlay(i,k));return}
-  g.hands[me].splice(i,1);g.disc.push(c);g.color=c[0]=='K'?col:c[0];
-  const v=c[1];let keep=(v=='S'||v=='V');
-  if(v=='D'){drawN(g,other,2);keep=true}
-  if(v=='F'){drawN(g,other,4);keep=true}
-  if(!g.hands[me].length)g.winner=me;
-  g.turn=(keep&&!g.winner)?me:other;
-  setDoc(doc(db,'uno','game'),g).catch(onErr);
-  if(g.winner)notify(oprof.nick||'بيت البراء','🎴 كسب أونو!');
-  else if(g.turn==other)notify(oprof.nick||'بيت البراء','🎴 دورك في أونو');
-}
-function unoDraw(){
-  if(!xg||xg.winner||xg.turn!=me)return;
-  const g=JSON.parse(JSON.stringify(xg));drawN(g,me,1);g.turn=other;
-  setDoc(doc(db,'uno','game'),g).catch(onErr);
-  notify(oprof.nick||'بيت البراء','🎴 دورك في أونو');
+function raceTap(){
+  if(!xg||xg.winner||Date.now()<xg.startAt||myTaps>=GOAL)return;
+  myTaps++;xRender();
+  if(myTaps>=GOAL){
+    runTransaction(db,async tx=>{const r=doc(db,'race','game'),sn=await tx.get(r);if(sn.exists()&&!sn.data().winner)tx.update(r,{winner:me,['progress.'+me]:GOAL})}).then(()=>notify(oprof.nick||'بيت البراء','🏎️ كسب السباق!')).catch(onErr);
+  }else if(!wTimer){wTimer=true;setTimeout(()=>{wTimer=false;updateDoc(doc(db,'race','game'),{['progress.'+me]:myTaps}).catch(()=>{})},150)}
 }
 $('xr').onclick=()=>{
-  const dk=mkDeck(),h={her:dk.splice(0,7),him:dk.splice(0,7)};let top;
-  do{top=dk.shift();if(top[0]=='K')dk.push(top)}while(top[0]=='K');
-  setDoc(doc(db,'uno','game'),{deck:dk,disc:[top],hands:h,turn:me,color:top[0],winner:'',n:Date.now()}).then(()=>say('🎴 يلا نلعبو أونو','🎴')).catch(onErr);
+  myTaps=0;
+  setDoc(doc(db,'race','game'),{startAt:Date.now()+4000,progress:{her:0,him:0},winner:'',n:Date.now()}).then(()=>say('🏎️ يلا نتسابقو','🏎️')).catch(onErr);
 };
+setInterval(()=>{if(xg&&!xg.winner&&Date.now()<xg.startAt+1200)xRender()},250);
 
 /* سؤال اليوم */
 function renderQa(){
@@ -724,11 +715,14 @@ function ev(text,f,kind,msg){
 /* ====== الإشعارات الخارجية ====== */
 async function api(body){
   try{
-    if(!PUSH_URL||!auth.currentUser)return;
+    if(!PUSH_URL||!auth.currentUser)return {ok:false,status:0,error:'لا يوجد مستخدم'};
     const t=await auth.currentUser.getIdToken();
-    return await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
-  }catch(e){}
+    const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,t})});
+    let j={};try{j=await r.json()}catch(e){}
+    return {ok:r.ok&&j.ok!==false,status:r.status,json:j};
+  }catch(e){return {ok:false,status:0,error:String(e&&e.message||e)}}
 }
+const apiErr=r=>'('+(r?r.status:0)+') '+((r&&(r.error||(r.json&&r.json.error)))||'');
 function notify(title,body){if(oprof.sleeping)return;api({action:'notify',title,body})}
 let regNick;
 const u8=b=>{const s=(b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
@@ -741,7 +735,7 @@ async function enablePush(){
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
     const rr=await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
-    if(!rr||!rr.ok){$('pns').textContent='⚠️ ما قدرنا نسجلو الإشعارات في السيرفر ('+(rr?rr.status:'لا اتصال')+')';return}
+    if(!rr||!rr.ok){$('pns').textContent='⚠️ فشل تسجيل الإشعارات في السيرفر '+apiErr(rr);return}
     $('pns').textContent='✅ الإشعارات شغالة على هذا التلفون';
   }catch(e){console.error(e);toast('ما قدرنا نفعل الإشعارات')}
 }
@@ -772,10 +766,23 @@ $('phf').onchange=e=>{const f=e.target.files[0];if(f)resizeImg(f,u=>setDoc(doc(d
 $('phd').onclick=()=>setDoc(doc(db,'profile',me),{photo:''},{merge:true}).then(()=>toast('تم حذف الصورة')).catch(onErr);
 $('tst').onclick=async()=>{
   const r=await api({action:'test'});
-  if(!r){toast('ما في اتصال بالسيرفر');return}
-  const j=await r.json().catch(()=>({}));
-  toast(j.ok?('أُرسل لـ '+(j.devices||0)+' جهاز، لازم يجيك إشعار الحين'):'فشل الإرسال ('+r.status+')');
+  toast(r.ok?('أُرسل لـ '+((r.json&&r.json.devices)||0)+' جهاز، لازم يجيك إشعار الحين'):'⚠️ فشل '+apiErr(r));
+  $('pns').textContent=r.ok?('آخر تجربة: '+((r.json&&r.json.devices)||0)+' جهاز مسجل'):'⚠️ '+apiErr(r);
 };
+
+/* ====== النشاط وآخر ظهور ====== */
+function beat(act){if(!me)return;setDoc(doc(db,'profile',me),{lastSeen:serverTimestamp(),active:act},{merge:true}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>beat(!document.hidden));
+setInterval(()=>{if(me&&!document.hidden)beat(true)},45000);
+setInterval(()=>{if(me)paint()},30000);
+function presenceText(){
+  const ls=oprof.lastSeen&&oprof.lastSeen.toMillis?oprof.lastSeen.toMillis():0;
+  if(!ls)return '';
+  const ago=Date.now()-ls;
+  if(oprof.active&&ago<120000)return '🟢 نشط الآن';
+  const m=Math.round(ago/60000);
+  return '⚪ آخر ظهور '+(m<1?'قبل لحظات':m<60?'منذ '+m+' د':m<1440?'منذ '+Math.round(m/60)+' س':'منذ '+Math.round(m/1440)+' يوم');
+}
 
 const net=$('off').classList.toggle('hide',navigator.onLine);
 addEventListener('online',net);addEventListener('offline',net);net();
