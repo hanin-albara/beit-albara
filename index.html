@@ -716,10 +716,16 @@ function ev(text,f,kind,msg){
 async function api(body){
   try{
     if(!PUSH_URL||!auth.currentUser)return {ok:false,status:0,error:'لا يوجد مستخدم'};
-    const t=await auth.currentUser.getIdToken();
-    const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,t})});
-    let j={};try{j=await r.json()}catch(e){}
-    return {ok:r.ok&&j.ok!==false,status:r.status,json:j};
+    const t=await auth.currentUser.getIdToken(),payload=JSON.stringify({...body,t});
+    try{
+      const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:payload});
+      let j={};try{j=await r.json()}catch(e){}
+      return {ok:r.ok&&j.ok!==false,status:r.status,json:j};
+    }catch(e){
+      /* لو المتصفح حجب قراءة الرد، نبعت الطلب بدون انتظار الرد */
+      await fetch(PUSH_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:payload,keepalive:true});
+      return {ok:true,status:0,opaque:true,json:{ok:true,devices:'؟'}};
+    }
   }catch(e){return {ok:false,status:0,error:String(e&&e.message||e)}}
 }
 const apiErr=r=>'('+(r?r.status:0)+') '+((r&&(r.error||(r.json&&r.json.error)))||'');
@@ -736,7 +742,7 @@ async function enablePush(){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
     const rr=await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
     if(!rr||!rr.ok){$('pns').textContent='⚠️ فشل تسجيل الإشعارات في السيرفر '+apiErr(rr);return}
-    $('pns').textContent='✅ الإشعارات شغالة على هذا التلفون';
+    $('pns').textContent=rr.opaque?'✅ أُرسل طلب التسجيل. افتحي beit-push.netlify.app/api?debug=1 وتأكدي إن رقمك صار 1':'✅ الإشعارات شغالة على هذا التلفون';
   }catch(e){console.error(e);toast('ما قدرنا نفعل الإشعارات')}
 }
 $('pn').onclick=async()=>{await enablePush();if($('pns').textContent)toast('🔔 تم تفعيل الإشعارات')};
