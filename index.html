@@ -713,17 +713,17 @@ function ev(text,f,kind,msg){
   notify(oprof.nick||'بيت البراء',text);
 }
 /* ====== الإشعارات الخارجية ====== */
+const enc64=x=>btoa(String.fromCharCode(...new TextEncoder().encode(x))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function api(body){
   try{
     if(!PUSH_URL||!auth.currentUser)return {ok:false,status:0,error:'لا يوجد مستخدم'};
-    const t=await auth.currentUser.getIdToken(),payload=JSON.stringify({...body,t});
+    const t=await auth.currentUser.getIdToken(),u=PUSH_URL+'?a='+enc64(JSON.stringify({...body,t}))+'&r='+Date.now();
     try{
-      const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:payload});
+      const r=await fetch(u,{cache:'no-store'});
       let j={};try{j=await r.json()}catch(e){}
       return {ok:r.ok&&j.ok!==false,status:r.status,json:j};
     }catch(e){
-      /* لو المتصفح حجب قراءة الرد، نبعت الطلب بدون انتظار الرد */
-      await fetch(PUSH_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:payload,keepalive:true});
+      await fetch(u,{mode:'no-cors',cache:'no-store'});
       return {ok:true,status:0,opaque:true,json:{ok:true,devices:'؟'}};
     }
   }catch(e){return {ok:false,status:0,error:String(e&&e.message||e)}}
