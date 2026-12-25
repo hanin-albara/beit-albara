@@ -280,7 +280,7 @@ const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nul
 let me,other,prof={},oprof={},chat=[],love=[],view='Chat',unsubs=[];
 const G=(f,m)=>me=='her'?f:m;
 const MASC=['🐨','🐻','🐱','🐰','🦁','🧸','💛','🐄','🐭','🌹'];
-const PUSH_URL='https://beit-push.netlify.app/api';
+const PUSH_URL='https://beit-push.netlify.app/push';
 const VAPID_PUB='BGtnr06_wb-MONq5SlMhZDL7-zq2pPKEqHaGWmxtOLd_QmlDE1uGKudPN4AZq61eE2QTPV8Ffockq2Ib-WqsA-4';
 
 function toast(t){const x=$('toast');x.textContent=t;x.className='show';setTimeout(()=>x.className='',3800)}
@@ -713,17 +713,17 @@ function ev(text,f,kind,msg){
   notify(oprof.nick||'بيت البراء',text);
 }
 /* ====== الإشعارات الخارجية ====== */
-const enc64=x=>btoa(String.fromCharCode(...new TextEncoder().encode(x))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function api(body){
   try{
     if(!PUSH_URL||!auth.currentUser)return {ok:false,status:0,error:'لا يوجد مستخدم'};
-    const t=await auth.currentUser.getIdToken(),u=PUSH_URL+'?a='+enc64(JSON.stringify({...body,t}))+'&r='+Date.now();
+    const t=await auth.currentUser.getIdToken(),payload=JSON.stringify({...body,t});
     try{
-      const r=await fetch(u,{cache:'no-store'});
+      const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:payload});
       let j={};try{j=await r.json()}catch(e){}
       return {ok:r.ok&&j.ok!==false,status:r.status,json:j};
     }catch(e){
-      await fetch(u,{mode:'no-cors',cache:'no-store'});
+      /* لو المتصفح حجب قراءة الرد، نبعت الطلب بدون انتظار الرد */
+      await fetch(PUSH_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:payload,keepalive:true});
       return {ok:true,status:0,opaque:true,json:{ok:true,devices:'؟'}};
     }
   }catch(e){return {ok:false,status:0,error:String(e&&e.message||e)}}
@@ -748,7 +748,7 @@ async function enablePush(){
     say2('4/4 تسجيل الجهاز في السيرفر...');
     const rr=await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
     if(!rr||!rr.ok){say2('⚠️ فشل تسجيل الجهاز في السيرفر '+apiErr(rr));return}
-    say2(rr.opaque?'✅ أُرسل طلب التسجيل. افتحي beit-push.netlify.app/api?debug=1 وتأكدي إن her صار 1':'✅ الإشعارات شغالة على هذا التلفون');
+    say2(rr.opaque?'✅ أُرسل طلب التسجيل. افتحي beit-push.netlify.app/push?debug=1 وتأكدي إن her صار 1':'✅ الإشعارات شغالة على هذا التلفون');
   }catch(e){console.error(e);say2('⚠️ فشل عند الخطوة: '+((e&&e.name)||'')+' '+((e&&e.message)||e))}
 }
 $('pn').onclick=async()=>{await enablePush();if($('pns').textContent)toast('🔔 تم تفعيل الإشعارات')};
