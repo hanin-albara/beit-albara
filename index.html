@@ -733,17 +733,23 @@ function notify(title,body){if(oprof.sleeping)return;api({action:'notify',title,
 let regNick;
 const u8=b=>{const s=(b+'='.repeat((4-b.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 async function enablePush(){
+  const say2=t=>{$('pns').textContent=t};
+  const to=(ms,m)=>new Promise((_,j)=>setTimeout(()=>j(new Error(m)),ms));
   try{
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ما يدعم الإشعارات، جرب Chrome');return}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){say2('⚠️ المتصفح ما يدعم الإشعارات');return}
+    say2('1/4 طلب الإذن...');
     const perm=await Notification.requestPermission();
-    if(perm!='granted'){toast('لازم تسمح بالإشعارات');return}
-    const reg=await navigator.serviceWorker.ready;
+    if(perm!='granted'){say2('⚠️ الإذن مرفوض ('+perm+'). فعّليه من إعدادات الموقع في Chrome');return}
+    say2('2/4 تشغيل خدمة التطبيق...');
+    const reg=await Promise.race([navigator.serviceWorker.ready,to(10000,'خدمة التطبيق ما اشتغلتش')]);
+    say2('3/4 الاشتراك في خدمة الإشعارات (Google)...');
     let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
+    if(!sub)sub=await Promise.race([reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)}),to(20000,'ما قدرناش نتصل بخدمة الإشعارات (Google)')]);
+    say2('4/4 تسجيل الجهاز في السيرفر...');
     const rr=await api({action:'register',sub:sub.toJSON(),nick:prof.nick||''});
-    if(!rr||!rr.ok){$('pns').textContent='⚠️ فشل تسجيل الإشعارات في السيرفر '+apiErr(rr);return}
-    $('pns').textContent=rr.opaque?'✅ أُرسل طلب التسجيل. افتحي beit-push.netlify.app/api?debug=1 وتأكدي إن رقمك صار 1':'✅ الإشعارات شغالة على هذا التلفون';
-  }catch(e){console.error(e);toast('ما قدرنا نفعل الإشعارات')}
+    if(!rr||!rr.ok){say2('⚠️ فشل تسجيل الجهاز في السيرفر '+apiErr(rr));return}
+    say2(rr.opaque?'✅ أُرسل طلب التسجيل. افتحي beit-push.netlify.app/api?debug=1 وتأكدي إن her صار 1':'✅ الإشعارات شغالة على هذا التلفون');
+  }catch(e){console.error(e);say2('⚠️ فشل عند الخطوة: '+((e&&e.name)||'')+' '+((e&&e.message)||e))}
 }
 $('pn').onclick=async()=>{await enablePush();if($('pns').textContent)toast('🔔 تم تفعيل الإشعارات')};
 if(PUSH_URL)$('pnx').classList.remove('hide');
