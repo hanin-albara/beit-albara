@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص الاتصال</title>
+</head>
+<body style="font-family:sans-serif;padding:16px;font-size:16px;line-height:1.8;background:#fff8e1;color:#222">
+<h3>فحص الاتصال بالسيرفر 🔍</h3>
+<pre id="o" style="white-space:pre-wrap;word-break:break-all;font-family:monospace;font-size:14px"></pre>
+<script>
+const U='https://beit-push.netlify.app/push',o=document.getElementById('o');
+const log=t=>{o.textContent+=t+'\n\n'};
+(async()=>{
+  log('الصفحة: '+location.origin);
+  try{const r=await fetch(U+'?debug=1&r='+Date.now(),{cache:'no-store'});log('1) GET (قراءة الرد): '+r.status+'\n'+(await r.text()).slice(0,200))}catch(e){log('1) GET فشل: '+e)}
+  try{const r=await fetch(U,{method:'POST',headers:{'Content-Type':'text/plain'},body:'{}'});log('2) POST (قراءة الرد): '+r.status+'\n'+(await r.text()).slice(0,200))}catch(e){log('2) POST فشل في قراءة الرد: '+e)}
+  try{await fetch(U,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'{"x":1}'});log('3) POST بدون قراءة الرد: اتبعت')}catch(e){log('3) POST بدون قراءة الرد فشل: '+e)}
+  try{const r=await fetch(U+'?debug=1&r='+Date.now(),{cache:'no-store'});log('4) حالة السيرفر بعد الإرسال:\n'+(await r.text()).slice(0,400))}catch(e){log('4) فشل: '+e)}
+})();
+</script>
+</body>
+</html>
