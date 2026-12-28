@@ -3,20 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>فحص الاتصال</title>
+<title>فحص الاتصال 2</title>
 </head>
 <body style="font-family:sans-serif;padding:16px;font-size:16px;line-height:1.8;background:#fff8e1;color:#222">
-<h3>فحص الاتصال بالسيرفر 🔍</h3>
+<h3>فحص الاتصال بالسيرفر (2) 🔍</h3>
 <pre id="o" style="white-space:pre-wrap;word-break:break-all;font-family:monospace;font-size:14px"></pre>
 <script>
 const U='https://beit-push.netlify.app/push',o=document.getElementById('o');
-const log=t=>{o.textContent+=t+'\n\n'};
+const log=t=>{o.textContent+=t+'\n'};
+const e=x=>btoa(unescape(encodeURIComponent(JSON.stringify(x)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const R=()=>'&r='+Date.now()+Math.random();
 (async()=>{
-  log('الصفحة: '+location.origin);
-  try{const r=await fetch(U+'?debug=1&r='+Date.now(),{cache:'no-store'});log('1) GET (قراءة الرد): '+r.status+'\n'+(await r.text()).slice(0,200))}catch(e){log('1) GET فشل: '+e)}
-  try{const r=await fetch(U,{method:'POST',headers:{'Content-Type':'text/plain'},body:'{}'});log('2) POST (قراءة الرد): '+r.status+'\n'+(await r.text()).slice(0,200))}catch(e){log('2) POST فشل في قراءة الرد: '+e)}
-  try{await fetch(U,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'{"x":1}'});log('3) POST بدون قراءة الرد: اتبعت')}catch(e){log('3) POST بدون قراءة الرد فشل: '+e)}
-  try{const r=await fetch(U+'?debug=1&r='+Date.now(),{cache:'no-store'});log('4) حالة السيرفر بعد الإرسال:\n'+(await r.text()).slice(0,400))}catch(e){log('4) فشل: '+e)}
+  log('الصفحة: '+location.origin+'\n');
+  try{new Image().src=U+'?a='+e({tag:'img'})+R();log('A) صورة GET: اتبعت')}catch(x){log('A) فشل '+x)}
+  try{await fetch(U+'?a='+e({tag:'fetchGET'})+R(),{mode:'no-cors'});log('B) fetch GET بدون CORS: اتبعت')}catch(x){log('B) فشل '+x)}
+  try{await fetch(U,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tag:'fetchPOST'})});log('C) fetch POST بدون CORS: اتبعت')}catch(x){log('C) فشل '+x)}
+  try{log('D) beacon: '+navigator.sendBeacon(U,new Blob([JSON.stringify({tag:'beacon'})],{type:'text/plain'})))}catch(x){log('D) فشل '+x)}
+  try{const q=new XMLHttpRequest();q.open('POST',U);q.setRequestHeader('Content-Type','text/plain');q.onloadend=()=>log('E) XHR POST انتهى، الحالة='+q.status);q.send(JSON.stringify({tag:'xhr'}))}catch(x){log('E) فشل '+x)}
+  try{new Image().src=U+'?a='+e({tag:'imgLong',pad:'x'.repeat(1700)})+R();log('F) صورة GET بعنوان طويل: اتبعت')}catch(x){log('F) فشل '+x)}
+  try{const r=await fetch('https://api.github.com/zen');log('G) تجربة موقع آخر (GitHub): '+r.status)}catch(x){log('G) موقع آخر فشل: '+x)}
+  await new Promise(r=>setTimeout(r,3000));
+  log('\nخلاص. الحين افتحي في شريط العنوان:\nbeit-push.netlify.app/push?debug=1\nوصوري الشاشة.');
 })();
 </script>
 </body>
